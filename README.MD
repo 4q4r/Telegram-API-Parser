@@ -62,7 +62,7 @@ flowchart LR
     T --> F[calculate_channel_metrics]
     F -->|status: SUCCESS + result JSON| DB
 
-    C -->|GET /api/analyzer/tasks/&lt;task_id&gt;/| R[DRF TaskStatusView]
+    C -->|GET /api/analyzer/tasks/{task_id}/| R[DRF TaskStatusView]
     R --> DB
     R -->|task_id, status, result| C
 ```
@@ -70,7 +70,7 @@ flowchart LR
 **Request flow, in order:**
 
 1. `POST /api/analyzer/analyze/` with `channel_username`, `days_to_analyze` and `price`.
-2. The serializer validates the payload (`days_to_analyze` is clamped to 1–90 by validation, `price` defaults to `1000.0`).
+2. The serializer validates the payload: `days_to_analyze` must be between 1 and 90, `price` defaults to `1000.0`.
 3. A row is written with status `PENDING`; `analyze_channel_task.delay(task_db_id=...)` pushes the job to Redis.
 4. The view stores the Celery id in `task_id` and returns `202 {"task_id": "..."}`.
 5. The worker flips the row to `PROGRESS` and publishes Celery progress metadata.
@@ -177,7 +177,7 @@ docker compose exec app python manage.py collectstatic --no-input
 docker compose restart app
 ```
 
-Settings use WhiteNoise's compressed manifest storage, so the Django admin is unstyled until `collectstatic` has run.
+Settings use WhiteNoise's compressed manifest storage: the stored manifest must exist at runtime, so the admin UI has no static assets until `collectstatic` has run.
 
 The API is then reachable at `http://localhost:8000/api/` and the admin at `http://localhost:8000/admin/`.
 
